@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-@Entity(name="tbRole")
+@Entity(name="tb_role")
 @Getter
 @Setter
 public class Role {

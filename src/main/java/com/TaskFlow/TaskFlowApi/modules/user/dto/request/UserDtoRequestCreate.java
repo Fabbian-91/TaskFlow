@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.Set;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -31,7 +33,6 @@ public class UserDtoRequestCreate {
     )
     private String password;
 
-    @NotNull(message = "El id del role no puede venir vacío")
-    @Positive(message = "El id del role debe ser mayor a 0")
-    private Long roleId;
+    @NotEmpty(message = "Debe indicar al menos un rol.")
+    private Set<@NotNull @Positive Long> roleIds;
 }

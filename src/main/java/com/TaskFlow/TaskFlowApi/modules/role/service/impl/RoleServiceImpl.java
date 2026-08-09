@@ -4,12 +4,14 @@ import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestCreate;
 import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestUpdate;
 import com.TaskFlow.TaskFlowApi.modules.role.dto.response.RoleDtoResponse;
 import com.TaskFlow.TaskFlowApi.modules.role.entity.Role;
-import com.TaskFlow.TaskFlowApi.modules.role.exception.RoleConflictDataException;
 import com.TaskFlow.TaskFlowApi.modules.role.repository.IRoleRepository;
 import com.TaskFlow.TaskFlowApi.modules.role.service.contract.IRoleService;
 import com.TaskFlow.TaskFlowApi.modules.role.mapper.MapperRole;
 import com.TaskFlow.TaskFlowApi.modules.role.validator.RoleValidator;
+import jakarta.transaction.RollbackException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -27,133 +29,180 @@ public class RoleServiceImpl implements IRoleService {
     private final MapperRole _roleMapper;
 
     /**
-     * Metodo para crear un role
+     * Método para crear un role.
      *
-     * @param request
-     * @return
+     * @param request datos del nuevo rol
+     * @return rol creado
      */
     @Override
-    public Optional<RoleDtoResponse> create(RoleDtoRequestCreate request) {
+    @Transactional(rollbackOn = Exception.class)
+    public RoleDtoResponse create(RoleDtoRequestCreate request) {
 
-        // Validar que el request venga con todos los campos requeridos y aplicar reglas de negocio
+        // Validar las reglas de negocio para crear el rol.
         _roleValidator.validateRequest(request);
 
-        // Mapear el rol
+        // Normalizar los datos recibidos.
+        normalizeCreateRequest(request);
+
+        // Mapear el rol.
         Role role = _roleMapper.toEntity(request);
 
-        // Setear datos obligatorios
+        // Inicializar la fecha actual.
+        LocalDateTime now = LocalDateTime.now();
+
+        // Setear los datos administrados por el sistema.
         role.setEnabled(true);
-        role.setCreatedAt(LocalDateTime.now());
-        role.setUpdatedAt(LocalDateTime.now());
+        role.setCreatedAt(now);
+        role.setUpdatedAt(now);
 
-        // Guardar el rol
-        Role roleGuardado = _roleResporitory.save(role);
+        // Guardar el rol.
+        Role roleSaved = _roleResporitory.save(role);
 
-        // Retornar el rol guardado y mapeado
-        return Optional.of(_roleMapper.toResponse(roleGuardado));
+        // Retornar el rol guardado y mapeado.
+        return _roleMapper.toResponse(roleSaved);
     }
 
     /**
-     * Metodo para devolver todos los roles activos
+     * Método para devolver todos los roles activos.
      *
-     * @return
+     * @return conjunto de roles activos
      */
     @Override
     public Set<RoleDtoResponse> getAll() {
 
-        // Devolver una lista de roles mapeados y filtrados por estado activo
+        // Devolver una lista de roles mapeados y filtrados por estado activo.
         return _roleResporitory.findAll()
                 .stream()
+
+                // Filtramos únicamente los roles habilitados.
                 .filter(Role::isEnabled)
+
+                // Mapeamos cada rol al DTO de respuesta.
                 .map(_roleMapper::toResponse)
+
+                // Convertimos el resultado en un conjunto.
                 .collect(Collectors.toSet());
     }
 
     /**
-     * Metodo para devolver un role por su id
+     * Método para devolver un role por su id.
      *
-     * @param id
-     * @return
+     * @param id identificador del rol
+     * @return rol encontrado
      */
     @Override
     public Optional<RoleDtoResponse> getById(Long id) {
 
-        // Extraemos el role de la base de datos
+        // Extraemos el role de la base de datos.
         Role role = _roleValidator.getOrThrow(id);
 
-        // Mapeamos el role
+        // Validamos que el rol se encuentre habilitado.
+        _roleValidator.validateEnabled(role);
+
+        // Mapeamos el role.
         RoleDtoResponse response = _roleMapper.toResponse(role);
 
-        // Retornamos el optional no nulleable
+        // Retornamos el optional no nulleable.
         return Optional.of(response);
     }
 
     /**
-     * Metodo para actualizar un role
+     * Método para actualizar un role.
      *
-     * @param id
-     * @param request
-     * @return
+     * @param id      identificador del rol
+     * @param request datos que se desean actualizar
+     * @return rol actualizado
      */
     @Override
-    public Optional<RoleDtoResponse> update(Long id, RoleDtoRequestUpdate request) {
+    @Transactional(rollbackOn = Exception.class)
+    public Optional<RoleDtoResponse> update(
+            Long id,
+            RoleDtoRequestUpdate request
+    ) {
 
-        // Validar que el request no venga nulo
-        if (request == null) {
-            throw new RoleConflictDataException(
-                    "Para actualizar un rol todos los campos son requeridos."
-            );
-        }
-
-        // Buscar el rol o lanzar excepción si no existe
+        // Buscar el rol o lanzar excepción si no existe.
         Role role = _roleValidator.getOrThrow(id);
 
-        // Validar nombre requerido
-        if (request.getName() == null || request.getName().isBlank()) {
-            throw new RoleConflictDataException(
-                    "El nombre del rol es requerido."
-            );
-        }
+        // Validar que el rol se encuentre habilitado.
+        _roleValidator.validateEnabled(role);
 
-        // Validar que el nuevo nombre no esté en uso por otro rol
-        if (!role.getName().equalsIgnoreCase(request.getName())
-                && _roleResporitory.existsByName(request.getName())) {
-            throw new RoleConflictDataException(
-                    "El rol '%s' ya existe.".formatted(request.getName())
-            );
-        }
+        // Validar las reglas de negocio para actualizar el rol.
+        _roleValidator.validateUpdateRequest(request, role);
 
-        // Actualizar datos
+        // Normalizar los datos recibidos.
+        normalizeUpdateRequest(request);
+
+        // Actualizar el nombre del rol.
         role.setName(request.getName());
-        role.setEnabled(true);
+
+        // Actualizar la fecha de modificación.
         role.setUpdatedAt(LocalDateTime.now());
 
-        // Guardar rol actualizado
+        // Guardar rol actualizado.
         Role roleActualizado = _roleResporitory.save(role);
 
-        // Retornar respuesta mapeada
-        return Optional.of(_roleMapper.toResponse(roleActualizado));
+        // Retornar respuesta mapeada.
+        return Optional.of(
+                _roleMapper.toResponse(roleActualizado)
+        );
     }
 
     /**
-     * Metodo para eliminar logicamente un role
+     * Método para eliminar lógicamente un role.
      *
-     * @param id
-     * @return
+     * @param id identificador del rol
+     * @return true cuando el rol fue deshabilitado
      */
     @Override
+    @Transactional(rollbackOn = Exception.class)
     public boolean delete(Long id) {
 
-        // Buscar el rol o lanzar excepción si no existe
+        // Buscar el rol o lanzar excepción si no existe.
         Role role = _roleValidator.getOrThrow(id);
 
-        // Eliminado lógico
+        // Validar que el rol se encuentre habilitado.
+        _roleValidator.validateEnabled(role);
+
+        // Realizar el eliminado lógico.
         role.setEnabled(false);
+
+        // Actualizar la fecha de modificación.
         role.setUpdatedAt(LocalDateTime.now());
 
-        // Guardar cambios
+        // Guardar cambios.
         _roleResporitory.save(role);
 
+        // Confirmar la operación.
         return true;
+    }
+
+    /**
+     * Normaliza los datos recibidos para crear un rol.
+     *
+     * @param request datos recibidos
+     */
+    private void normalizeCreateRequest(
+            RoleDtoRequestCreate request
+    ) {
+
+        // Eliminamos espacios laterales del nombre.
+        request.setName(
+                request.getName().trim()
+        );
+    }
+
+    /**
+     * Normaliza los datos recibidos para actualizar un rol.
+     *
+     * @param request datos recibidos
+     */
+    private void normalizeUpdateRequest(
+            RoleDtoRequestUpdate request
+    ) {
+
+        // Eliminamos espacios laterales del nombre.
+        request.setName(
+                request.getName().trim()
+        );
     }
 }

@@ -1,13 +1,11 @@
 package com.TaskFlow.TaskFlowApi.common.service;
 
-import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-public interface CrudService<CreateRequest, UpdateRequest, Response, ID> {
+public interface ICrudService<CreateRequest, UpdateRequest, Response, ID> {
 
-    Optional<Response> create(CreateRequest request);
+    Response create(CreateRequest request);
 
     Set<Response> getAll();
 

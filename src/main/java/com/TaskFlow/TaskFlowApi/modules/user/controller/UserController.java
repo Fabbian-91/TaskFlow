@@ -1,6 +1,6 @@
 package com.TaskFlow.TaskFlowApi.modules.user.controller;
 
-import com.TaskFlow.TaskFlowApi.common.controller.CrudController;
+import com.TaskFlow.TaskFlowApi.common.controller.ICrudController;
 import com.TaskFlow.TaskFlowApi.common.response.ApiResponse;
 import com.TaskFlow.TaskFlowApi.modules.user.dto.request.UserDtoRequestCreate;
 import com.TaskFlow.TaskFlowApi.modules.user.dto.request.UserDtoRequestUpdate;
@@ -18,7 +18,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("api/user")
 @RequiredArgsConstructor
-public class UserController implements CrudController<
+public class UserController implements ICrudController<
         UserDtoRequestCreate,
         UserDtoRequestUpdate,
         UserDtoResponse,
@@ -48,10 +48,10 @@ public class UserController implements CrudController<
     public ResponseEntity<ApiResponse<UserDtoResponse>> create(
             UserDtoRequestCreate request
     ) {
-        Optional<UserDtoResponse> response = service.create(request);
+        UserDtoResponse response = service.create(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("201", "Usuario creado", response.get()));
+                .body(new ApiResponse<>("201", "Usuario creado", response));
     }
 
     @Override

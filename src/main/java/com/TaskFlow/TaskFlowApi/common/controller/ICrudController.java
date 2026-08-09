@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
 
-public interface CrudController<CreateRequest, UpdateRequest, Response, ID extends Number> {
+public interface ICrudController<CreateRequest, UpdateRequest, Response, ID extends Number> {
 
     @GetMapping
     ResponseEntity<ApiResponse<Set<Response>>> getAll();

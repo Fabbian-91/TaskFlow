@@ -1,6 +1,6 @@
 package com.TaskFlow.TaskFlowApi.modules.role.controller;
 
-import com.TaskFlow.TaskFlowApi.common.controller.CrudController;
+import com.TaskFlow.TaskFlowApi.common.controller.ICrudController;
 import com.TaskFlow.TaskFlowApi.common.response.ApiResponse;
 import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestCreate;
 import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestUpdate;
@@ -17,7 +17,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("api/role")
 @RequiredArgsConstructor
-public class RoleController implements CrudController<
+public class RoleController implements ICrudController<
         RoleDtoRequestCreate,
         RoleDtoRequestUpdate,
         RoleDtoResponse,
@@ -45,10 +45,10 @@ public class RoleController implements CrudController<
 
     @Override
     public ResponseEntity<ApiResponse<RoleDtoResponse>> create(RoleDtoRequestCreate request) {
-        Optional<RoleDtoResponse> response = service.create(request);
+        RoleDtoResponse response = service.create(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("201", "Rol creado", response.get()));
+                .body(new ApiResponse<>("201", "Rol creado", response));
     }
 
     @Override

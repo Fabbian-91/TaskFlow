@@ -10,6 +10,7 @@ import com.TaskFlow.TaskFlowApi.modules.user.mapper.MapperUser;
 import com.TaskFlow.TaskFlowApi.modules.user.repository.IUserRepository;
 import com.TaskFlow.TaskFlowApi.modules.user.service.contract.IUserService;
 import com.TaskFlow.TaskFlowApi.modules.user.validator.UserValidator;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,135 +20,269 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor // Generar inyección con todos los atributos final automaticamente
+@RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
 
-    // Inyección de dependencias
+    // Repositorio de usuarios.
     private final IUserRepository _userRepository;
-    private final UserValidator _userValidator;
-    private final RoleValidator _roleValidator;
+
+    // Mapper encargado de convertir DTO y entidad.
     private final MapperUser _mapperUser;
 
+    // Validador de usuarios.
+    private final UserValidator _userValidator;
+
+    // Validador de roles.
+    private final RoleValidator _roleValidator;
+
     /**
-     * Metodo para crear un usuario
+     * Método para crear un usuario.
      *
-     * @param request
-     * @return
+     * @param request datos del nuevo usuario
+     * @return usuario creado
      */
     @Override
-    public Optional<UserDtoResponse> create(UserDtoRequestCreate request) {
+    @Transactional(rollbackOn = Exception.class)
+    public UserDtoResponse create(UserDtoRequestCreate request) {
 
-        // Validamos el request
+        // Validamos las reglas de negocio del usuario.
         _userValidator.validateRequest(request);
 
-        // Validamos si existe un rol
-        Role role = _roleValidator.getOrThrow(request.getRoleId());
+        // Obtenemos y validamos todos los roles enviados.
+        Set<Role> roles = getRolesOrThrow(request.getRoleIds());
 
-        // Mapeamos usuario
+        // Normalizamos los datos recibidos.
+        normalizeCreateRequest(request);
+
+        // Mapeamos el DTO a la entidad User.
         User user = _mapperUser.toEntity(request);
 
-        // Seteamos los datos de la entidad
-        user.setRoles(Set.of(role));
+        // Asignamos los roles al usuario.
+        user.setRoles(roles);
+
+        // Inicializamos la fecha actual.
+        LocalDateTime now = LocalDateTime.now();
+
+        // Asignamos los datos administrados por el sistema.
         user.setEnabled(true);
-        user.setCreatedAt(LocalDateTime.now());
-        user.setUpdatedAt(LocalDateTime.now());
+        user.setCreatedAt(now);
+        user.setUpdatedAt(now);
 
-        // Guardamos la entidad
-        User userSaved = _userRepository.save(user);
+        /*
+         * Aquí deberías codificar la contraseña antes de guardarla.
+         *
+         * Ejemplo:
+         *
+         * user.setPassword(
+         *     passwordEncoder.encode(request.getPassword())
+         * );
+         */
 
-        // Retornamos la entidad mapeada
-        return Optional.of(_mapperUser.toResponse(userSaved));
+        // Guardamos el nuevo usuario.
+        User savedUser = _userRepository.save(user);
+
+        // Retornamos el usuario mapeado al DTO de respuesta.
+        return _mapperUser.toResponse(savedUser);
     }
 
     /**
-     * Metodo para listar todos los usuarios
+     * Método para listar todos los usuarios habilitados.
      *
-     * @return
+     * @return conjunto de usuarios
      */
     @Override
     public Set<UserDtoResponse> getAll() {
+
+        // Buscamos todos los usuarios.
         return _userRepository.findAll()
                 .stream()
+
+                // Solo retornamos usuarios habilitados.
                 .filter(User::isEnabled)
+
+                // Mapeamos cada usuario al DTO de respuesta.
                 .map(_mapperUser::toResponse)
+
+                // Convertimos el resultado en un conjunto.
                 .collect(Collectors.toSet());
     }
 
     /**
-     * Metodo para buscar un usuario por id
+     * Método para buscar un usuario por su identificador.
      *
-     * @param id
-     * @return
+     * @param id identificador del usuario
+     * @return usuario encontrado
      */
     @Override
     public Optional<UserDtoResponse> getById(Long id) {
 
-        // Traemos el usuario y lo validamos
+        // Buscamos el usuario y validamos que exista.
         User user = _userValidator.getOrThrow(id);
 
-        // Mapeamos el usuario
+        // Validamos que el usuario se encuentre habilitado.
+        validateUserEnabled(user);
+
+        // Mapeamos el usuario al DTO de respuesta.
         UserDtoResponse response = _mapperUser.toResponse(user);
 
-        // Retornamos el usuario
+        // Retornamos el usuario.
         return Optional.of(response);
     }
 
     /**
-     * Metodo para actualizar un usuario
+     * Método para actualizar un usuario.
      *
-     * @param id
-     * @param request
-     * @return
+     * @param id      identificador del usuario
+     * @param request datos que se desean actualizar
+     * @return usuario actualizado
      */
     @Override
-    public Optional<UserDtoResponse> update(Long id, UserDtoRequestUpdate request) {
+    @Transactional(rollbackOn = Exception.class)
+    public Optional<UserDtoResponse> update(
+            Long id,
+            UserDtoRequestUpdate request
+    ) {
 
-        // Traemos el usuario y lo validamos
+        // Buscamos el usuario y validamos que exista.
         User user = _userValidator.getOrThrow(id);
 
-        // Validamos el request y reglas de negocio
+        // Validamos que el usuario se encuentre habilitado.
+        validateUserEnabled(user);
+
+        // Validamos las reglas de negocio de la actualización.
         _userValidator.validateUpdateRequest(request, user);
 
-        // Validamos si existe el rol
-        Role role = _roleValidator.getOrThrow(request.getRoleId());
+        // Normalizamos los datos recibidos.
+        normalizeUpdateRequest(request);
 
-        // Seteamos los campos necesarios de la entidad
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setRoles(Set.of(role));
-        user.setEnabled(true);
+        // Actualizamos los campos permitidos de la entidad.
+        _mapperUser.updateEntity(request, user);
+
+        // Validamos si se recibió una nueva lista de roles.
+        if (request.getRoleIds() != null) {
+
+            // Obtenemos y validamos los roles enviados.
+            Set<Role> roles = getRolesOrThrow(
+                    request.getRoleIds()
+            );
+
+            // Reemplazamos los roles actuales.
+            user.setRoles(roles);
+        }
+
+        // Actualizamos la fecha de modificación.
         user.setUpdatedAt(LocalDateTime.now());
 
-        // Guardamos la entidad
-        User userUpdated = _userRepository.save(user);
+        // Guardamos el usuario actualizado.
+        User savedUser = _userRepository.save(user);
 
-        // Mapeamos la entidad
-        UserDtoResponse response = _mapperUser.toResponse(userUpdated);
+        // Mapeamos el usuario al DTO de respuesta.
+        UserDtoResponse response = _mapperUser.toResponse(savedUser);
 
-        // Retornamos el response
+        // Retornamos el usuario actualizado.
         return Optional.of(response);
     }
 
     /**
-     * Metodo para eliminar logicamente un usuario
+     * Método para eliminar lógicamente un usuario.
      *
-     * @param id
-     * @return
+     * @param id identificador del usuario
+     * @return true cuando el usuario fue deshabilitado
      */
     @Override
+    @Transactional(rollbackOn = Exception.class)
     public boolean delete(Long id) {
 
-        // Traemos el usuario y lo validamos
+        // Buscamos el usuario y validamos que exista.
         User user = _userValidator.getOrThrow(id);
 
-        // Eliminado lógico
+        // Evitamos eliminar nuevamente un usuario deshabilitado.
+        validateUserEnabled(user);
+
+        // Realizamos el eliminado lógico.
         user.setEnabled(false);
+
+        // Actualizamos la fecha de modificación.
         user.setUpdatedAt(LocalDateTime.now());
 
-        // Guardamos cambios
+        // Guardamos los cambios.
         _userRepository.save(user);
 
+        // Confirmamos la operación.
         return true;
+    }
+
+    /**
+     * Obtiene y valida los roles enviados.
+     *
+     * @param roleIds identificadores de los roles
+     * @return roles encontrados
+     */
+    private Set<Role> getRolesOrThrow(Set<Long> roleIds) {
+
+        // Buscamos cada rol por su identificador.
+        return roleIds.stream()
+                .map(_roleValidator::getOrThrow)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Normaliza los datos de creación del usuario.
+     *
+     * @param request datos recibidos
+     */
+    private void normalizeCreateRequest(
+            UserDtoRequestCreate request
+    ) {
+
+        // Eliminamos espacios laterales del nombre.
+        request.setName(request.getName().trim());
+
+        // Normalizamos el correo electrónico.
+        request.setEmail(
+                request.getEmail()
+                        .trim()
+                        .toLowerCase()
+        );
+    }
+
+    /**
+     * Normaliza los datos de actualización del usuario.
+     *
+     * @param request datos recibidos
+     */
+    private void normalizeUpdateRequest(
+            UserDtoRequestUpdate request
+    ) {
+
+        // Normalizamos el nombre cuando fue enviado.
+        if (request.getName() != null) {
+            request.setName(request.getName().trim());
+        }
+
+        // Normalizamos el correo cuando fue enviado.
+        if (request.getEmail() != null) {
+            request.setEmail(
+                    request.getEmail()
+                            .trim()
+                            .toLowerCase()
+            );
+        }
+    }
+
+    /**
+     * Valida que el usuario se encuentre habilitado.
+     *
+     * @param user usuario encontrado
+     */
+    private void validateUserEnabled(User user) {
+
+        // No permitimos operar con usuarios eliminados lógicamente.
+        if (!user.isEnabled()) {
+            throw new IllegalStateException(
+                    "El usuario con id %d se encuentra deshabilitado."
+                            .formatted(user.getId())
+            );
+        }
     }
 }
