@@ -4,7 +4,7 @@ import com.TaskFlow.TaskFlowApi.common.validator.IEntityValidator;
 import com.TaskFlow.TaskFlowApi.modules.project.dto.request.ProjectDtoRequestCreate;
 import com.TaskFlow.TaskFlowApi.modules.project.dto.request.ProjectDtoRequestUpdate;
 import com.TaskFlow.TaskFlowApi.modules.project.entity.Project;
-import com.TaskFlow.TaskFlowApi.modules.project.exception.ProjecConflictDataException;
+import com.TaskFlow.TaskFlowApi.modules.project.exception.ProjectConflictDataException;
 import com.TaskFlow.TaskFlowApi.modules.project.exception.ProjectNotFoundException;
 import com.TaskFlow.TaskFlowApi.modules.project.repository.IProjectRepository;
 import lombok.RequiredArgsConstructor;
@@ -101,7 +101,7 @@ public class ProjectValidator implements IEntityValidator<Project, ProjectDtoReq
         String normalizedName = normalizeName(name);
 
         if (projectRepository.existsByNameIgnoreCase(normalizedName)) {
-            throw new ProjecConflictDataException(
+            throw new ProjectConflictDataException(
                     "Ya existe un proyecto con el nombre '%s'."
                             .formatted(normalizedName)
             );
@@ -119,7 +119,7 @@ public class ProjectValidator implements IEntityValidator<Project, ProjectDtoReq
                 normalizedName,
                 projectId
         )) {
-            throw new ProjecConflictDataException(
+            throw new ProjectConflictDataException(
                     "Ya existe otro proyecto con el nombre '%s'."
                             .formatted(normalizedName)
             );

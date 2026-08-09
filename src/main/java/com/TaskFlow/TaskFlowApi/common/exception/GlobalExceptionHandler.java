@@ -1,10 +1,6 @@
 package com.TaskFlow.TaskFlowApi.common.exception;
 
 import com.TaskFlow.TaskFlowApi.common.response.ApiResponse;
-import com.TaskFlow.TaskFlowApi.modules.role.exception.RoleConflictDataException;
-import com.TaskFlow.TaskFlowApi.modules.user.exception.UserConflictDataException;
-import com.TaskFlow.TaskFlowApi.modules.user.exception.UserDuplicateDateException;
-import com.TaskFlow.TaskFlowApi.modules.user.exception.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -78,56 +74,41 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Metodo para manejar la excepción 404 de usuarios.
+     * Metodo para manejar excepciones de recursos no encontrados.
+     * Maneja cualquier excepción que herede de NotFoundException.
+     *
+     * Ejemplo:
+     * UserNotFoundException
+     * RoleNotFoundException
+     * ProjectNotFoundException
      *
      * @param ex
      * @return
      */
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ApiResponse<Object>> handleUserNotFound(
-            UserNotFoundException ex
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNotFound(
+            NotFoundException ex
     ) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>("404", ex.getMessage()));
     }
 
     /**
-     * Metodo para manejar conflictos de datos de usuario.
+     * Metodo para manejar conflictos de datos.
+     * Maneja cualquier excepción que herede de ConflictDataException.
+     *
+     * Ejemplo:
+     * UserConflictDataException
+     * UserDuplicateDataException
+     * RoleConflictDataException
+     * ProjectConflictDataException
      *
      * @param ex
      * @return
      */
-    @ExceptionHandler(UserConflictDataException.class)
-    public ResponseEntity<ApiResponse<Object>> handleUserConflictDate(
-            UserConflictDataException ex
-    ) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiResponse<>("409", ex.getMessage()));
-    }
-
-    /**
-     * Metodo para manejar datos duplicados de usuario.
-     *
-     * @param ex
-     * @return
-     */
-    @ExceptionHandler(UserDuplicateDateException.class)
-    public ResponseEntity<ApiResponse<Object>> handleUserDuplicateDate(
-            UserDuplicateDateException ex
-    ) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiResponse<>("409", ex.getMessage()));
-    }
-
-    /**
-     * Metodo para manejar conflictos de datos de roles.
-     *
-     * @param ex
-     * @return
-     */
-    @ExceptionHandler(RoleConflictDataException.class)
-    public ResponseEntity<ApiResponse<Object>> handlerRoleConflict(
-            RoleConflictDataException ex
+    @ExceptionHandler(ConflictDataException.class)
+    public ResponseEntity<ApiResponse<Object>> handleConflictData(
+            ConflictDataException ex
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiResponse<>("409", ex.getMessage()));

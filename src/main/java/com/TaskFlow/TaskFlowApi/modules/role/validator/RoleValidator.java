@@ -5,6 +5,7 @@ import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestCreate;
 import com.TaskFlow.TaskFlowApi.modules.role.dto.request.RoleDtoRequestUpdate;
 import com.TaskFlow.TaskFlowApi.modules.role.entity.Role;
 import com.TaskFlow.TaskFlowApi.modules.role.exception.RoleConflictDataException;
+import com.TaskFlow.TaskFlowApi.modules.role.exception.RoleNotFoundException;
 import com.TaskFlow.TaskFlowApi.modules.role.repository.IRoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -26,7 +27,7 @@ public class RoleValidator implements IEntityValidator<Role, RoleDtoRequestCreat
 
         // Buscamos el rol y lanzamos una excepción si no existe.
         return roleRepository.findById(roleId)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new RoleNotFoundException(
                         "El rol con id %d no existe."
                                 .formatted(roleId)
                 ));
@@ -75,7 +76,7 @@ public class RoleValidator implements IEntityValidator<Role, RoleDtoRequestCreat
 
         // Verificamos que el rol exista en la base de datos.
         if (!roleRepository.existsById(roleId)) {
-            throw new RuntimeException(
+            throw new RoleNotFoundException(
                     "El rol con id %d no existe."
                             .formatted(roleId)
             );
