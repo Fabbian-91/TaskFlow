@@ -100,21 +100,19 @@ public class ProjectServiceImpl implements IProjectService {
      */
     @Override
     @Transactional
-    public Optional<ProjectDtoResponse> getById(Long id) {
+    public ProjectDtoResponse getById(Long id) {
 
         // Obtiene el proyecto o lanza una excepción si no existe.
         Project project = _projectValidator.getOrThrow(id);
 
         // Un proyecto deshabilitado se considera eliminado.
-        if (!project.isEnable()) {
-            return Optional.empty();
-        }
+        _projectValidator.validateEnabled(project);
 
         // Convierte el proyecto encontrado en un DTO de respuesta.
         ProjectDtoResponse response =
                 _projectMapper.toResponse(project);
 
-        return Optional.of(response);
+        return response;
     }
 
     /**
@@ -126,21 +124,18 @@ public class ProjectServiceImpl implements IProjectService {
      */
     @Override
     @Transactional
-    public Optional<ProjectDtoResponse> update(
+    public ProjectDtoResponse update(
             Long id,
             ProjectDtoRequestUpdate request
     ) {
-
-        // Valida la solicitud y verifica que el nombre esté disponible.
-        _projectValidator.validateUpdateRequest(id, request);
-
         // Obtiene el proyecto que se desea actualizar.
         Project project = _projectValidator.getOrThrow(id);
 
         // No permite actualizar un proyecto eliminado lógicamente.
-        if (!project.isEnable()) {
-            return Optional.empty();
-        }
+        _projectValidator.validateEnabled(project);
+
+        // Valida la solicitud y verifica que el nombre esté disponible.
+        _projectValidator.validateUpdateRequest(id, request);
 
         // Actualiza el nombre normalizado.
         project.setName(
@@ -174,7 +169,7 @@ public class ProjectServiceImpl implements IProjectService {
         ProjectDtoResponse response =
                 _projectMapper.toResponse(updatedProject);
 
-        return Optional.of(response);
+        return response;
     }
 
     /**

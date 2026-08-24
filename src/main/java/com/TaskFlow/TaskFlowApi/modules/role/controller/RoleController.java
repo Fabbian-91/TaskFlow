@@ -37,10 +37,10 @@ public class RoleController implements ICrudController<
 
     @Override
     public ResponseEntity<ApiResponse<RoleDtoResponse>> getById(Long id) {
-        Optional<RoleDtoResponse> response = service.getById(id);
+        RoleDtoResponse response = service.getById(id);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>("200", "Rol encontrado", response.get()));
+                .body(new ApiResponse<>("200", "Rol encontrado", response));
     }
 
     @Override
@@ -56,10 +56,10 @@ public class RoleController implements ICrudController<
             Long id,
             RoleDtoRequestUpdate request
     ) {
-        Optional<RoleDtoResponse> response = service.update(id, request);
+        RoleDtoResponse response = service.update(id, request);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>("200", "Rol actualizado", response.get()));
+                .body(new ApiResponse<>("200", "Rol actualizado", response));
     }
 
     @Override

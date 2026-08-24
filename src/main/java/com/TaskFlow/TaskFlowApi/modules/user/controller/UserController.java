@@ -38,10 +38,10 @@ public class UserController implements ICrudController<
 
     @Override
     public ResponseEntity<ApiResponse<UserDtoResponse>> getById(Long id) {
-        Optional<UserDtoResponse> response = service.getById(id);
+        UserDtoResponse response = service.getById(id);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>("200", "Usuario encontrado", response.get()));
+                .body(new ApiResponse<>("200", "Usuario encontrado", response));
     }
 
     @Override
@@ -59,10 +59,10 @@ public class UserController implements ICrudController<
             Long id,
             UserDtoRequestUpdate request
     ) {
-        Optional<UserDtoResponse> response = service.update(id, request);
+        UserDtoResponse response = service.update(id, request);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>("200", "Usuario actualizado", response.get()));
+                .body(new ApiResponse<>("200", "Usuario actualizado", response));
     }
 
     @Override

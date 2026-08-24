@@ -39,6 +39,21 @@ public class ProjectValidator implements IEntityValidator<Project, ProjectDtoReq
     }
 
     /**
+     * Valida que el proyecto se encuentre habilitado.
+     *
+     * @param project proyecto que se desea validar
+     * @throws ProjectNotFoundException si el proyecto está eliminado lógicamente
+     */
+    public void validateEnabled(Project project) {
+        if (!project.isEnable()) {
+            throw new ProjectNotFoundException(
+                    "El proyecto con el id %d se encuentra eliminado."
+                            .formatted(project.getId())
+            );
+        }
+    }
+
+    /**
      * Valida la solicitud utilizada para crear un proyecto.
      *
      * @param request datos para crear el proyecto

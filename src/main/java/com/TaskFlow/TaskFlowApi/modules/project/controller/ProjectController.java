@@ -37,11 +37,11 @@ public class ProjectController implements ICrudController<ProjectDtoRequestCreat
     @Override
     public ResponseEntity<ApiResponse<ProjectDtoResponse>> getById(Long id) {
         //Cosultamos el project con el id enviado
-        Optional<ProjectDtoResponse> response=_projectService.getById(id);
+        ProjectDtoResponse response=_projectService.getById(id);
 
         //Respondemos la consulta
         return  ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>("200","Datos del proyecto",response.get()));
+                .body(new ApiResponse<>("200","Datos del proyecto",response));
     }
 
     @Override
@@ -53,9 +53,9 @@ public class ProjectController implements ICrudController<ProjectDtoRequestCreat
 
     @Override
     public ResponseEntity<ApiResponse<ProjectDtoResponse>> update(Long aLong, ProjectDtoRequestUpdate projectDtoRequestUpdate) {
-        Optional<ProjectDtoResponse> response=_projectService.update(aLong,projectDtoRequestUpdate);
+        ProjectDtoResponse response=_projectService.update(aLong,projectDtoRequestUpdate);
 
-        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>("200","Proyecto Actualizado Correctamente",response.get()));
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>("200","Proyecto Actualizado Correctamente",response));
     }
 
     @Override

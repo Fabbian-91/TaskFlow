@@ -114,7 +114,7 @@ public class UserServiceImpl implements IUserService {
      * @return usuario encontrado
      */
     @Override
-    public Optional<UserDtoResponse> getById(Long id) {
+    public UserDtoResponse getById(Long id) {
 
         // Buscamos el usuario y validamos que exista.
         User user = _userValidator.getOrThrow(id);
@@ -126,7 +126,7 @@ public class UserServiceImpl implements IUserService {
         UserDtoResponse response = _mapperUser.toResponse(user);
 
         // Retornamos el usuario.
-        return Optional.of(response);
+        return response;
     }
 
     /**
@@ -138,7 +138,7 @@ public class UserServiceImpl implements IUserService {
      */
     @Override
     @Transactional(rollbackOn = Exception.class)
-    public Optional<UserDtoResponse> update(
+    public UserDtoResponse update(
             Long id,
             UserDtoRequestUpdate request
     ) {
@@ -180,7 +180,7 @@ public class UserServiceImpl implements IUserService {
         UserDtoResponse response = _mapperUser.toResponse(savedUser);
 
         // Retornamos el usuario actualizado.
-        return Optional.of(response);
+        return response;
     }
 
     /**

@@ -91,7 +91,7 @@ public class RoleServiceImpl implements IRoleService {
      * @return rol encontrado
      */
     @Override
-    public Optional<RoleDtoResponse> getById(Long id) {
+    public RoleDtoResponse getById(Long id) {
 
         // Extraemos el role de la base de datos.
         Role role = _roleValidator.getOrThrow(id);
@@ -103,7 +103,7 @@ public class RoleServiceImpl implements IRoleService {
         RoleDtoResponse response = _roleMapper.toResponse(role);
 
         // Retornamos el optional no nulleable.
-        return Optional.of(response);
+        return response;
     }
 
     /**
@@ -115,7 +115,7 @@ public class RoleServiceImpl implements IRoleService {
      */
     @Override
     @Transactional(rollbackOn = Exception.class)
-    public Optional<RoleDtoResponse> update(
+    public RoleDtoResponse update(
             Long id,
             RoleDtoRequestUpdate request
     ) {
@@ -142,9 +142,8 @@ public class RoleServiceImpl implements IRoleService {
         Role roleActualizado = _roleResporitory.save(role);
 
         // Retornar respuesta mapeada.
-        return Optional.of(
-                _roleMapper.toResponse(roleActualizado)
-        );
+        return _roleMapper.toResponse(roleActualizado);
+
     }
 
     /**
