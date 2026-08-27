@@ -77,11 +77,6 @@ public class GlobalExceptionHandler {
      * Metodo para manejar excepciones de recursos no encontrados.
      * Maneja cualquier excepción que herede de NotFoundException.
      *
-     * Ejemplo:
-     * UserNotFoundException
-     * RoleNotFoundException
-     * ProjectNotFoundException
-     *
      * @param ex
      * @return
      */
@@ -96,13 +91,6 @@ public class GlobalExceptionHandler {
     /**
      * Metodo para manejar conflictos de datos.
      * Maneja cualquier excepción que herede de ConflictDataException.
-     *
-     * Ejemplo:
-     * UserConflictDataException
-     * UserDuplicateDataException
-     * RoleConflictDataException
-     * ProjectConflictDataException
-     *
      * @param ex
      * @return
      */
