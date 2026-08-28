@@ -1,5 +1,6 @@
 package com.TaskFlow.TaskFlowApi.modules.project.entity;
 
+import com.TaskFlow.TaskFlowApi.modules.task.entity.Task;
 import com.TaskFlow.TaskFlowApi.modules.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Builder;
@@ -7,6 +8,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
 
 @Entity(name = "tbProject")
 @Getter
