@@ -1,8 +1,9 @@
 package com.TaskFlow.TaskFlowApi.modules.task.enums;
 
 public enum TaskStatus {
-    PEDING,
+    PENDING,
     IN_PROGRESS,
     COMPLETED,
-    CANCELLED
+    CANCELLED,
+    DELETED
 }

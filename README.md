@@ -1754,8 +1754,8 @@ Actualmente se encuentra implementada la base arquitectónica del sistema.
 ✅ Role
 ✅ Project
 ✅ ProjectMember
+✅ Task
 
-🚧 Task
 🚧 Comment
 🚧 Notification
 🚧 Observer

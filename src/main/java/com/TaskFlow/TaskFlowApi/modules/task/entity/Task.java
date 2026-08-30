@@ -29,7 +29,7 @@ public class Task {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
-    private TaskStatus status=TaskStatus.PEDING;
+    private TaskStatus status=TaskStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "priority")
